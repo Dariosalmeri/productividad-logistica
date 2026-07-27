@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>PRODUCTIVIDAD LOGÍSTICA</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div id="loginView" class="login-shell">
+    <div class="login-card">
+      <div class="brand-mark">PL</div>
+      <h1>PRODUCTIVIDAD LOGÍSTICA</h1>
+      <p>Control de horas hombre, tareas y rendimiento operativo.</p>
+      <form id="loginForm">
+        <label>Usuario</label>
+        <input id="loginUser" autocomplete="username" required placeholder="administrador" />
+        <label>Contraseña</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required placeholder="••••••••" />
+        <button type="submit" class="primary full">Ingresar</button>
+        <div id="loginError" class="error"></div>
+      </form>
+      <small>Usuario inicial: <b>administrador</b> · Contraseña inicial: <b>admin123</b></small>
+    </div>
+  </div>
+
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark small">PL</div>
+        <div><b>PRODUCTIVIDAD</b><span>LOGÍSTICA</span></div>
+      </div>
+      <nav id="mainNav">
+        <button data-view="dashboard" class="active">▦ Dashboard</button>
+        <button data-view="workers">👷 Trabajadores</button>
+        <button data-view="tasks">✓ Tareas</button>
+        <button data-view="timer">⏱ Horas hombre</button>
+        <button data-view="incidents">⚠ Eventualidades</button>
+        <button data-view="reports">📊 Reportes</button>
+        <button data-view="admin">⚙ Administración</button>
+      </nav>
+      <div class="sidebar-footer">
+        <span id="loggedUser"></span>
+        <button id="logoutBtn">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle">Dashboard</h2>
+          <p id="todayText"></p>
+        </div>
+        <div class="top-actions">
+          <button id="themeBtn" class="ghost">☾ Tema</button>
+          <button id="quickTaskBtn" class="primary">+ Nueva tarea</button>
+        </div>
+      </header>
+
+      <section id="dashboard" class="view active">
+        <div class="kpi-grid">
+          <article class="kpi"><span>Horas registradas hoy</span><strong id="kpiHours">0:00</strong><small>Horas hombre</small></article>
+          <article class="kpi"><span>Personal activo</span><strong id="kpiWorkers">0</strong><small>Trabajadores habilitados</small></article>
+          <article class="kpi"><span>Tareas completadas</span><strong id="kpiCompleted">0</strong><small>En el período</small></article>
+          <article class="kpi"><span>Productividad</span><strong id="kpiProductivity">0%</strong><small>Tiempo productivo / registrado</small></article>
+        </div>
+
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-title"><h3>Horas por trabajador</h3><span>Últimos 7 días</span></div>
+            <canvas id="hoursChart"></canvas>
+          </article>
+          <article class="panel">
+            <div class="panel-title"><h3>Distribución del tiempo</h3><span>Por categoría</span></div>
+            <canvas id="categoryChart"></canvas>
+          </article>
+        </div>
+
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-title"><h3>Actividad en curso</h3><span id="runningBadge" class="badge">Sin actividad</span></div>
+            <div id="currentActivity" class="empty">No hay tareas cronometrándose.</div>
+          </article>
+          <article class="panel">
+            <div class="panel-title"><h3>Próximas tareas</h3><button class="link-btn" data-view-jump="tasks">Ver todas</button></div>
+            <div id="upcomingTasks"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="workers" class="view">
+        <div class="section-actions">
+          <div><h3>Equipo de trabajo</h3><p>Alta, edición y estado de cada trabajador.</p></div>
+          <button id="addWorkerBtn" class="primary">+ Agregar trabajador</button>
+        </div>
+        <div class="panel table-wrap">
+          <table>
+            <thead><tr><th>Nombre</th><th>Legajo</th><th>Sector</th><th>Turno</th><th>Estado</th><th>Horas</th><th>Acciones</th></tr></thead>
+            <tbody id="workersTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tasks" class="view">
+        <div class="section-actions">
+          <div><h3>Gestión de tareas</h3><p>Planificación, asignación y seguimiento operativo.</p></div>
+          <button id="addTaskBtn" class="primary">+ Nueva tarea</button>
+        </div>
+        <div class="filters">
+          <input id="taskSearch" placeholder="Buscar tarea..." />
+          <select id="taskStatusFilter"><option value="">Todos los estados</option><option>Pendiente</option><option>En curso</option><option>Completada</option></select>
+          <select id="taskPriorityFilter"><option value="">Todas las prioridades</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+        </div>
+        <div id="tasksGrid" class="cards-grid"></div>
+      </section>
+
+      <section id="timer" class="view">
+        <div class="section-actions">
+          <div><h3>Registro de horas hombre</h3><p>Iniciá y detené el tiempo de cada trabajador y tarea.</p></div>
+        </div>
+        <div class="grid-2">
+          <article class="panel timer-panel">
+            <label>Trabajador</label><select id="timerWorker"></select>
+            <label>Tarea</label><select id="timerTask"></select>
+            <label>Categoría</label>
+            <select id="timerCategory"><option>Operación</option><option>Preparación</option><option>Traslado</option><option>Espera</option><option>Capacitación</option><option>Otro</option></select>
+            <div id="timerDisplay" class="timer-display">00:00:00</div>
+            <div class="timer-actions">
+              <button id="startTimerBtn" class="primary">▶ Iniciar</button>
+              <button id="stopTimerBtn" class="danger" disabled>■ Finalizar</button>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-title"><h3>Últimos registros</h3><button id="exportCsvBtn" class="ghost">↓ Exportar CSV</button></div>
+            <div id="sessionsList"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="incidents" class="view">
+        <div class="section-actions">
+          <div><h3>Eventualidades y conflictos</h3><p>Registrá demoras, fallas, accidentes o desvíos operativos.</p></div>
+          <button id="addIncidentBtn" class="primary">+ Nueva eventualidad</button>
+        </div>
+        <div id="incidentsGrid" class="cards-grid"></div>
+      </section>
+
+      <section id="reports" class="view">
+        <div class="section-actions">
+          <div><h3>Reportes de productividad</h3><p>Consultá resultados y descargá la información.</p></div>
+          <div><button id="backupBtn" class="ghost">↓ Backup JSON</button><label class="upload-btn">↑ Restaurar JSON<input id="restoreInput" type="file" accept=".json" hidden></label></div>
+        </div>
+        <div class="filters">
+          <label>Desde <input id="reportFrom" type="date"></label>
+          <label>Hasta <input id="reportTo" type="date"></label>
+          <button id="applyReportBtn" class="primary">Aplicar filtro</button>
+        </div>
+        <div class="panel table-wrap">
+          <table>
+            <thead><tr><th>Trabajador</th><th>Sector</th><th>Horas</th><th>Tiempo productivo</th><th>Tareas completadas</th><th>Rendimiento</th></tr></thead>
+            <tbody id="reportTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="admin" class="view">
+        <div class="section-actions"><div><h3>Administración</h3><p>Configuración general y seguridad.</p></div></div>
+        <div class="grid-2">
+          <article class="panel">
+            <h3>Datos del sistema</h3>
+            <label>Nombre de la empresa</label><input id="companyName" value="PRODUCTIVIDAD LOGÍSTICA">
+            <label>Nombre del administrador</label><input id="adminName">
+            <label>Nueva contraseña</label><input id="newAdminPass" type="password" placeholder="Dejar vacío para no cambiar">
+            <button id="saveSettingsBtn" class="primary">Guardar cambios</button>
+          </article>
+          <article class="panel danger-zone">
+            <h3>Zona de seguridad</h3>
+            <p>Realizá un backup antes de borrar los datos.</p>
+            <button id="clearDataBtn" class="danger">Borrar todos los datos operativos</button>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <button id="closeModal" class="modal-close">×</button>
+      <h3 id="modalTitle"></h3>
+      <form id="modalForm"></form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
